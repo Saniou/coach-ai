@@ -2,12 +2,33 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { revalidatePath } from "next/cache";
+import { generateJSON, generateText } from "@/lib/gemini";
+import { QUIZ_LANGUAGES } from "@/lib/quiz-languages";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+const QUIZ_SCHEMA = {
+  type: "object",
+  properties: {
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          question: { type: "string" },
+          options: { type: "array", items: { type: "string" } },
+          correctAnswer: { type: "string" },
+          explanation: { type: "string" },
+        },
+        required: ["question", "options", "correctAnswer", "explanation"],
+      },
+    },
+  },
+  required: ["questions"],
+};
 
-export async function generateQuiz() {
+const langName = (code) => (QUIZ_LANGUAGES[code] ?? QUIZ_LANGUAGES.en).prompt;
+
+export async function generateQuiz(language = "en") {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -29,8 +50,11 @@ export async function generateQuiz() {
   }.
     
     Each question should be multiple choice with 4 options.
-    
-    Return the response in this JSON format only, no additional text:
+    Write every question, option and explanation in ${langName(language)}.
+    Keep established technical terms (e.g. "React", "SQL", "REST") untranslated.
+    "correctAnswer" must be copied exactly from one of the options.
+
+    Return JSON in this exact shape:
     {
       "questions": [
         {
@@ -44,20 +68,18 @@ export async function generateQuiz() {
   `;
 
   try {
-    const result = await model.generateContent(prompt);
-    const response = result.response;
-    const text = response.text();
-    const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-    const quiz = JSON.parse(cleanedText);
-
-    return quiz.questions;
+    const { questions } = await generateJSON(prompt, QUIZ_SCHEMA);
+    // drop any question whose answer isn't one of its options (unanswerable)
+    const valid = questions.filter((q) => q.options?.length >= 2 && q.options.includes(q.correctAnswer));
+    if (!valid.length) throw new Error("Empty quiz");
+    return valid;
   } catch (error) {
     console.error("Error generating quiz:", error);
     throw new Error("Failed to generate quiz questions");
   }
 }
 
-export async function saveQuizResult(questions, answers, score) {
+export async function saveQuizResult(questions, answers, score, language = "en") {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
@@ -97,13 +119,11 @@ export async function saveQuizResult(questions, answers, score) {
       Focus on the knowledge gaps revealed by these wrong answers.
       Keep the response under 2 sentences and make it encouraging.
       Don't explicitly mention the mistakes, instead focus on what to learn/practice.
+      Answer in ${langName(language)}.
     `;
 
     try {
-      const tipResult = await model.generateContent(improvementPrompt);
-
-      improvementTip = tipResult.response.text().trim();
-      console.log(improvementTip);
+      improvementTip = await generateText(improvementPrompt);
     } catch (error) {
       console.error("Error generating improvement tip:", error);
       // Continue without improvement tip if generation fails
@@ -121,6 +141,7 @@ export async function saveQuizResult(questions, answers, score) {
       },
     });
 
+    revalidatePath("/interview");
     return assessment;
   } catch (error) {
     console.error("Error saving quiz result:", error);
@@ -132,25 +153,8 @@ export async function getAssessments() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
+  return db.assessment.findMany({
+    where: { user: { clerkUserId: userId } },
+    orderBy: { createdAt: "asc" },
   });
-
-  if (!user) throw new Error("User not found");
-
-  try {
-    const assessments = await db.assessment.findMany({
-      where: {
-        userId: user.id,
-      },
-      orderBy: {
-        createdAt: "asc",
-      },
-    });
-
-    return assessments;
-  } catch (error) {
-    console.error("Error fetching assessments:", error);
-    throw new Error("Failed to fetch assessments");
-  }
 }

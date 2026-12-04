@@ -1,26 +1,25 @@
-import { getIndustryInsights } from '@/actions/dashboard'
-import { getUserOnboardingStatus } from '@/actions/user'
-import { redirect } from 'next/navigation'
-import DashboardView from './_components/dashboard-view'
-import ClearDataButton from './_components/clear-data-view'
+import { getIndustryInsights } from "@/actions/dashboard";
+import PageHeader from "@/components/page-header";
+import DashboardView from "./_components/dashboard-view";
+import ClearDataButton from "./_components/clear-data-view";
 
-const IndustryInsightsPage = async () => {
+export const metadata = { title: "Industry Insights" };
 
-  // Отримуємо статус користувача та інсайти на сервері
-  const { isOnboarded } = await getUserOnboardingStatus()
-  const insights = await getIndustryInsights()
-
-  // Якщо користувач не пройшов onboarding, редіректимо
-  if (!isOnboarded) {
-    redirect('/onboarding')
-  }
+export default async function IndustryInsightsPage() {
+  // redirects to /onboarding itself when the user has no industry yet
+  const insights = await getIndustryInsights();
 
   return (
-    <div className='container mx-auto space-y-5'>
+    <>
+      <PageHeader
+        eyebrow="Market intelligence"
+        title="Industry Insights"
+        description="Salaries, demand and the skills that matter in your field — refreshed weekly by AI."
+      />
       <DashboardView insights={insights} />
-      <ClearDataButton />
-    </div>
-  )
+      <div className="mt-10 flex justify-end">
+        <ClearDataButton />
+      </div>
+    </>
+  );
 }
-
-export default IndustryInsightsPage;

@@ -1,29 +1,21 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { notFound } from "next/navigation";
 import { getCoverLetter } from "@/actions/cover-letter";
+import PageHeader from "@/components/page-header";
 import CoverLetterPreview from "../_components/cover-letter-preview";
 
-export default async function EditCoverLetterPage({ params }) {
+export default async function CoverLetterDetailPage({ params }) {
   const { id } = await params;
   const coverLetter = await getCoverLetter(id);
+  if (!coverLetter) notFound();
 
   return (
-    <div className="container pt-20 mx-auto py-6">
-      <div className="flex flex-col space-y-2">
-        <Link href="/ai-cover-letter">
-          <Button variant="link" className="gap-2 pl-0">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Cover Letters
-          </Button>
-        </Link>
-
-        <h1 className="text-6xl font-bold gradient-title mb-6">
-          {coverLetter?.jobTitle} at {coverLetter?.companyName}
-        </h1>
-      </div>
-
-      <CoverLetterPreview content={coverLetter?.content} />
+    <div className="mx-auto max-w-4xl">
+      <PageHeader
+        back={{ href: "/ai-cover-letter", label: "Back to cover letters" }}
+        title={coverLetter.jobTitle}
+        description={`at ${coverLetter.companyName}`}
+      />
+      <CoverLetterPreview content={coverLetter.content} />
     </div>
   );
 }

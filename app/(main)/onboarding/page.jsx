@@ -12,9 +12,7 @@ const OnboardingPage = async () => {
   }
 
   return (
-    <main>
-      <OnboardingForm industries={industries} />
-    </main>
+    <OnboardingForm industries={industries} />
   )
 }
 

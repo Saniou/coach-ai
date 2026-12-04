@@ -16,7 +16,14 @@ const useFetch = (cb) => {
       setError(null);
     } catch (error) {
       setError(error);
-      toast.error(error.message);
+      // In production Next replaces server errors with a long generic message (with a digest).
+      toast.error(
+        error.message === "Failed to fetch"
+          ? "Can't reach the server — check that it's running and try again."
+          : error.digest
+            ? "Something went wrong — please try again."
+            : error.message
+      );
     } finally {
       setLoading(false);
     }
