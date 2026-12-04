@@ -1,28 +1,17 @@
-import { ArrowLeft } from 'lucide-react'
-import Link from 'next/link'
-import React from 'react'
-import { Button } from '@/components/ui/button'
-import Quiz from '../_components/quiz'
+import PageHeader from "@/components/page-header";
+import Quiz from "../_components/quiz";
 
-const MockInterviewPage = () => {
+export const metadata = { title: "Mock Interview" };
+
+export default function MockInterviewPage() {
   return (
-    <div className='container pt-20 mx-auto space-y-4 py-6'>
-      <div className='flex flex-col space-y-2 mx-2'>
-        <Link href={'/interview'}>
-          <Button variant='link' className='gap-2 pl-0'>
-            <ArrowLeft className='w-4 h-4' />
-            Back to interview page
-          </Button>
-        </Link>
-
-        <div>
-          <h1 className='text-6xl font-bold gradient-title'>Mock Interview</h1>
-          <p className='text-muted-foreground'>Test your knowledge with industry-specific questions</p>
-        </div>
-      </div>
-      <Quiz/>
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        back={{ href: "/interview", label: "Back to interview prep" }}
+        title="Mock Interview"
+        description="10 industry-specific questions. Pick a language and go."
+      />
+      <Quiz />
     </div>
-  )
+  );
 }
-
-export default MockInterviewPage

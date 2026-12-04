@@ -73,7 +73,6 @@ export function EntryForm({ type, entries, onChange }) {
     loading: isImproving,
     fn: improveWithAIFn,
     data: improvedContent,
-    error: improveError,
   } = useFetch(improveWithAI);
 
   // Add this effect to handle the improvement result
@@ -82,10 +81,7 @@ export function EntryForm({ type, entries, onChange }) {
       setValue("description", improvedContent);
       toast.success("Description improved successfully!");
     }
-    if (improveError) {
-      toast.error(improveError.message || "Failed to improve description");
-    }
-  }, [improvedContent, improveError, isImproving, setValue]);
+  }, [improvedContent, isImproving, setValue]); // errors are already toasted by useFetch
 
   // Replace handleImproveDescription with this
   const handleImproveDescription = async () => {
@@ -147,7 +143,7 @@ export function EntryForm({ type, entries, onChange }) {
                   error={errors.title}
                 />
                 {errors.title && (
-                  <p className="text-sm text-red-500">{errors.title.message}</p>
+                  <p className="text-sm text-destructive">{errors.title.message}</p>
                 )}
               </div>
               <div className="space-y-2">
@@ -157,7 +153,7 @@ export function EntryForm({ type, entries, onChange }) {
                   error={errors.organization}
                 />
                 {errors.organization && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {errors.organization.message}
                   </p>
                 )}
@@ -172,7 +168,7 @@ export function EntryForm({ type, entries, onChange }) {
                   error={errors.startDate}
                 />
                 {errors.startDate && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {errors.startDate.message}
                   </p>
                 )}
@@ -185,7 +181,7 @@ export function EntryForm({ type, entries, onChange }) {
                   error={errors.endDate}
                 />
                 {errors.endDate && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {errors.endDate.message}
                   </p>
                 )}
@@ -215,7 +211,7 @@ export function EntryForm({ type, entries, onChange }) {
                 error={errors.description}
               />
               {errors.description && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {errors.description.message}
                 </p>
               )}

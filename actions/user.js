@@ -5,64 +5,50 @@ import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { generateAIInsights } from "./dashboard";
 
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+
 export async function updateUser(data) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
+  const user = await db.user.findUnique({ where: { clerkUserId: userId } });
   if (!user) throw new Error("User not found");
 
   try {
-    // Start a transaction to handle both operations
-    const result = await db.$transaction(
-      async (tx) => {
-        // First check if industry exists
-        let industryInsight = await tx.industryInsight.findUnique({
-          where: {
-            industry: data.industry,
-          },
-        });
+    // AI call runs BEFORE the transaction: it can take 5-15s and used to
+    // blow the 5s transaction timeout, failing onboarding.
+    const exists = await db.industryInsight.findUnique({
+      where: { industry: data.industry },
+      select: { id: true },
+    });
+    if (!exists) {
+      const insights = await generateAIInsights(data.industry);
+      await db.industryInsight.upsert({
+        where: { industry: data.industry },
+        update: {},
+        create: {
+          industry: data.industry,
+          ...insights,
+          nextUpdate: new Date(Date.now() + WEEK),
+        },
+      });
+    }
 
-        // If industry doesn't exist, create it with default values
-        if (!industryInsight) {
-          const insights = await generateAIInsights(data.industry)
-          industryInsight = await tx.industryInsight.create({
-            data: {
-              industry: data.industry,
-              ...insights,
-              nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            },
-          });
-        }
-
-        // Now update the user
-        const updatedUser = await tx.user.update({
-          where: {
-            id: user.id,
-          },
-          data: {
-            industry: data.industry,
-            experience: data.experience,
-            bio: data.bio,
-            skills: data.skills,
-          },
-        });
-
-        return { updatedUser, industryInsight };
+    const updatedUser = await db.user.update({
+      where: { id: user.id },
+      data: {
+        industry: data.industry,
+        experience: data.experience,
+        bio: data.bio,
+        skills: data.skills,
       },
-      {
-        timeout: 5000, // default: 5000
-      }
-    );
+    });
 
-    revalidatePath("/");
-    return { success: true, ...result };
+    revalidatePath("/", "layout"); // profile change affects every page
+    return { success: true, updatedUser };
   } catch (error) {
     console.error("Error updating user and industry:", error.message);
-    throw new Error("Failed to update profile" + error.message);
+    throw new Error("Failed to update profile");
   }
 }
 
@@ -72,25 +58,9 @@ export async function getUserOnboardingStatus() {
 
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
+    select: { industry: true },
   });
 
   if (!user) throw new Error("User not found");
-
-  try {
-    const user = await db.user.findUnique({
-      where: {
-        clerkUserId: userId,
-      },
-      select: {
-        industry: true,
-      },
-    });
-
-    return {
-      isOnboarded: !!user?.industry,
-    };
-  } catch (error) {
-    console.error("Error checking onboarding status:", error);
-    throw new Error("Failed to check onboarding status");
-  }
+  return { isOnboarded: !!user.industry };
 }

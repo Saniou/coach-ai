@@ -17,14 +17,9 @@ export const onboardingSchema = z.object({
                 .min(0, 'Experience must be at least 0 years')
                 .max(50, 'Experience must be at least 0 years')
         ),
-    skills: z.string().transform((val) => {
-        val
-            ? val
-                .split(',')
-                .map((skill) => skill.trim())
-                .filter(Boolean)
-            : undefined
-    }),
+    // raw comma-separated string; the onboarding form splits it into an array
+    // (the old transform had no `return`, so skills were always dropped)
+    skills: z.string().optional(),
 });
 
 export const contactSchema = z.object({
@@ -41,13 +36,12 @@ export const entrySchema = z.object({
     endDate: z.string().optional(),
     description: z.string().min(1, "Description is required"),
     current: z.boolean().default(false),
-}).refine((data) => {
-    if (!data.current && !data.endDate) {
-        return false;
-    }
-    return true;
-}, {
+}).refine((data) => data.current || !!data.endDate, {
     message: 'End date is required unless this is your current position',
+    path: ['endDate'],
+}).refine((data) => data.current || !data.endDate || data.endDate >= data.startDate, {
+    // "yyyy-MM" strings compare correctly as text
+    message: 'End date must be after the start date',
     path: ['endDate'],
 });
 

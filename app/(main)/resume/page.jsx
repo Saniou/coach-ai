@@ -1,14 +1,9 @@
-import React from 'react'
-import { getResume } from '@/actions/resume';
-import ResumeBuilder from './_components/resume-builder';
+import { getResume } from "@/actions/resume";
+import ResumeBuilder from "./_components/resume-builder";
 
-const ResumePage = async () => {
-    const resume = await getResume();
-    return (
-        <div className='container mx-auto py-6 pt-20'>
-            <ResumeBuilder initialContent={resume?.content}/>
-        </div>
-    )
+export const metadata = { title: "Resume Builder" };
+
+export default async function ResumePage() {
+  const resume = await getResume();
+  return <ResumeBuilder initialContent={resume?.content} />;
 }
-
-export default ResumePage

@@ -2,83 +2,61 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { redirect } from 'next/navigation';
+import { redirect } from "next/navigation";
+import { generateJSON } from "@/lib/gemini";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+const WEEK = 7 * 24 * 60 * 60 * 1000;
 
 export const generateAIInsights = async (industry) => {
-  const prompt = `
-          Analyze the current state of the ${industry} industry and provide insights in ONLY the following JSON format without any additional notes or explanations:
-          {
-            "salaryRanges": [
-              { "role": "string", "min": number, "max": number, "median": number, "location": "string" }
-            ],
-            "growthRate": number,
-            "demandLevel": "HIGH" | "MEDIUM" | "LOW",
-            "topSkills": ["skill1", "skill2"],
-            "marketOutlook": "POSITIVE" | "NEUTRAL" | "NEGATIVE",
-            "keyTrends": ["trend1", "trend2"],
-            "recommendedSkills": ["skill1", "skill2"]
-          }
-          
-          IMPORTANT: Return ONLY the JSON. No additional text, notes, or markdown formatting.
-          Include at least 5 common roles for salary ranges.
-          Growth rate should be a percentage.
-          Include at least 5 skills and trends.
-        `;
+  const insights = await generateJSON(`
+    Analyze the current state of the ${industry} industry and return JSON in exactly this shape:
+    {
+      "salaryRanges": [
+        { "role": "string", "min": number, "max": number, "median": number, "location": "string" }
+      ],
+      "growthRate": number,
+      "demandLevel": "HIGH" | "MEDIUM" | "LOW",
+      "topSkills": ["skill1", "skill2"],
+      "marketOutlook": "POSITIVE" | "NEUTRAL" | "NEGATIVE",
+      "keyTrends": ["trend1", "trend2"],
+      "recommendedSkills": ["skill1", "skill2"]
+    }
+    Include at least 5 common roles for salary ranges (yearly, USD).
+    Growth rate is a percentage number.
+    Include at least 5 skills and trends.
+  `);
 
-  const result = await model.generateContent(prompt);
-  const response = result.response;
-  const text = response.text();
-  const cleanedText = text.replace(/```(?:json)?\n?/g, "").trim();
-
-  return JSON.parse(cleanedText);
+  // Prisma enums are uppercase; guard against model drift.
+  return {
+    ...insights,
+    demandLevel: String(insights.demandLevel).toUpperCase(),
+    marketOutlook: String(insights.marketOutlook).toUpperCase(),
+  };
 };
 
 export async function getIndustryInsights() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  // Спочатку отримуємо користувача
   const user = await db.user.findUnique({
     where: { clerkUserId: userId },
     include: { industryInsight: true },
   });
 
   if (!user) throw new Error("User not found");
+  if (!user.industry) redirect("/onboarding");
 
-  // Якщо у користувача немає вказаної індустрії, перенаправляємо його на /onboarding
-  if (!user.industry) {
-    redirect('/onboarding');
-  }
+  if (user.industryInsight) return user.industryInsight;
 
-  // Шукаємо аналітику за індустрією
-  const existingInsight = await db.industryInsight.findUnique({
-    where: { industry: user.industry },
-  });
-
-  if (existingInsight) {
-    return existingInsight;
-  }
-
-  // Якщо інсайту немає, генеруємо нові дані
   const insights = await generateAIInsights(user.industry);
 
-  const industryInsight = await db.industryInsight.create({
-    data: {
+  return db.industryInsight.upsert({
+    where: { industry: user.industry },
+    update: {},
+    create: {
       industry: user.industry,
-      salaryRanges: [],
-      growthRate: 0,
-      demandLevel: "MEDIUM",
-      topSkills: [],
-      marketOutlook: "NEUTRAL",
-      keyTrends: [],
-      recommendedSkills: [],
-      nextUpdate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // Додаємо 7 днів
+      ...insights,
+      nextUpdate: new Date(Date.now() + WEEK),
     },
   });
-
-  return industryInsight;
 }

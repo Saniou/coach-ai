@@ -1,71 +1,83 @@
 "use client";
 
-import { Trophy, CheckCircle2, XCircle } from "lucide-react";
+import { CheckCircle2, Lightbulb, RotateCcw, Trophy, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CardContent, CardFooter } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
-export default function QuizResult({
-  result,
-  hideStartNew = false,
-  onStartNew,
-}) {
+export default function QuizResult({ result, hideStartNew = false, onStartNew }) {
   if (!result) return null;
 
+  const score = result.quizScore;
+  const correct = result.questions.filter((q) => q.isCorrect).length;
+  const tone = score >= 80 ? "text-success" : score >= 50 ? "text-foreground" : "text-destructive";
+  // conic ring that fills to the score
+  const ring = `conic-gradient(hsl(var(--primary)) ${score * 3.6}deg, hsl(var(--muted)) 0deg)`;
+
   return (
-    <div className="mx-auto">
-      <h1 className="flex items-center gap-2 text-3xl gradient-title">
-        <Trophy className="h-6 w-6 text-yellow-500" />
-        Quiz Results
-      </h1>
-
-      <CardContent className="space-y-6">
-        {/* Score Overview */}
-        <div className="text-center space-y-2">
-          <h3 className="text-2xl font-bold">{result.quizScore.toFixed(1)}%</h3>
-          <Progress value={result.quizScore} className="w-full" />
-        </div>
-
-        {/* Improvement Tip */}
-        {result.improvementTip && (
-          <div className="bg-muted p-4 rounded-lg">
-            <p className="font-medium">Improvement Tip:</p>
-            <p className="text-muted-foreground">{result.improvementTip}</p>
+    <div className="space-y-6 animate-fade-up">
+      <div className="flex flex-col items-center gap-6 rounded-2xl border border-border/60 bg-card/60 p-6 text-center sm:flex-row sm:text-left">
+        <div className="grid h-28 w-28 shrink-0 place-items-center rounded-full p-2" style={{ background: ring }}>
+          <div className="grid h-full w-full place-items-center rounded-full bg-background">
+            <span className={cn("text-2xl font-bold", tone)}>{score.toFixed(0)}%</span>
           </div>
-        )}
-
-        {/* Questions Review */}
-        <div className="space-y-4">
-          <h3 className="font-medium">Question Review</h3>
-          {result.questions.map((q, index) => (
-            <div key={index} className="border rounded-lg p-4 space-y-2">
-              <div className="flex items-start justify-between gap-2">
-                <p className="font-medium">{q.question}</p>
-                {q.isCorrect ? (
-                  <CheckCircle2 className="h-5 w-5 text-green-500 flex-shrink-0" />
-                ) : (
-                  <XCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
-                )}
-              </div>
-              <div className="text-sm text-muted-foreground">
-                <p>Your answer: {q.userAnswer}</p>
-                {!q.isCorrect && <p>Correct answer: {q.answer}</p>}
-              </div>
-              <div className="text-sm bg-muted p-2 rounded">
-                <p className="font-medium">Explanation:</p>
-                <p>{q.explanation}</p>
-              </div>
-            </div>
-          ))}
         </div>
-      </CardContent>
+        <div className="space-y-1">
+          <h2 className="flex items-center justify-center gap-2 text-2xl font-bold sm:justify-start">
+            <Trophy className="h-6 w-6 text-foreground" /> Quiz results
+          </h2>
+          <p className="text-muted-foreground">
+            {correct} of {result.questions.length} correct
+          </p>
+        </div>
+      </div>
+
+      {result.improvementTip && (
+        <div className="flex gap-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+          <p className="leading-relaxed">{result.improvementTip}</p>
+        </div>
+      )}
+
+      <div className="space-y-3">
+        <h3 className="font-semibold">Question review</h3>
+        {result.questions.map((q, i) => (
+          <div
+            key={i}
+            className={cn(
+              "space-y-2 rounded-xl border p-4",
+              q.isCorrect ? "border-success/20" : "border-destructive/25"
+            )}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-medium">
+                <span className="mr-2 font-mono text-xs text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                {q.question}
+              </p>
+              {q.isCorrect ? (
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-label="Correct" />
+              ) : (
+                <XCircle className="h-5 w-5 shrink-0 text-destructive" aria-label="Incorrect" />
+              )}
+            </div>
+            <div className="space-y-0.5 text-sm">
+              <p className="text-muted-foreground">
+                Your answer: <span className={q.isCorrect ? "text-success" : "text-destructive"}>{q.userAnswer}</span>
+              </p>
+              {!q.isCorrect && (
+                <p className="text-muted-foreground">
+                  Correct answer: <span className="text-success">{q.answer}</span>
+                </p>
+              )}
+            </div>
+            <p className="rounded-lg bg-muted/50 p-3 text-sm leading-relaxed text-muted-foreground">{q.explanation}</p>
+          </div>
+        ))}
+      </div>
 
       {!hideStartNew && (
-        <CardFooter>
-          <Button onClick={onStartNew} className="w-full">
-            Start New Quiz
-          </Button>
-        </CardFooter>
+        <Button size="lg" onClick={onStartNew} className="w-full">
+          <RotateCcw /> Start new quiz
+        </Button>
       )}
     </div>
   );
