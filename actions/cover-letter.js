@@ -2,10 +2,9 @@
 
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { revalidatePath } from "next/cache";
+import { generateText } from "@/lib/gemini";
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
 export async function generateCoverLetter(data) {
   const { userId } = await auth();
@@ -44,8 +43,7 @@ export async function generateCoverLetter(data) {
   `;
 
   try {
-    const result = await model.generateContent(prompt);
-    const content = result.response.text().trim();
+    const content = await generateText(prompt);
 
     const coverLetter = await db.coverLetter.create({
       data: {
@@ -58,6 +56,7 @@ export async function generateCoverLetter(data) {
       },
     });
 
+    revalidatePath("/ai-cover-letter");
     return coverLetter;
   } catch (error) {
     console.error("Error generating cover letter:", error.message);
@@ -69,19 +68,9 @@ export async function getCoverLetters() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.findMany({
-    where: {
-      userId: user.id,
-    },
-    orderBy: {
-      createdAt: "desc",
-    },
+  return db.coverLetter.findMany({
+    where: { user: { clerkUserId: userId } },
+    orderBy: { createdAt: "desc" },
   });
 }
 
@@ -89,17 +78,8 @@ export async function getCoverLetter(id) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
-  });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.findUnique({
-    where: {
-      id,
-      userId: user.id,
-    },
+  return db.coverLetter.findFirst({
+    where: { id, user: { clerkUserId: userId } },
   });
 }
 
@@ -107,16 +87,9 @@ export async function deleteCoverLetter(id) {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  const user = await db.user.findUnique({
-    where: { clerkUserId: userId },
+  const { count } = await db.coverLetter.deleteMany({
+    where: { id, user: { clerkUserId: userId } },
   });
-
-  if (!user) throw new Error("User not found");
-
-  return await db.coverLetter.delete({
-    where: {
-      id,
-      userId: user.id,
-    },
-  });
+  if (!count) throw new Error("Cover letter not found");
+  revalidatePath("/ai-cover-letter");
 }

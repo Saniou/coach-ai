@@ -6,7 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { onboardingSchema } from "@/app/lib/schema";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner"; // або "react-hot-toast"
-import { Loader2 } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import AILoader from "@/components/ai-loader";
 
 import {
   Card,
@@ -61,7 +62,7 @@ const OnboardingForm = ({ industries }) => {
 
       // Форматуємо skills у масив
       const formattedSkills = values.skills
-        ? values.skills.split(",").map((skill) => skill.trim())
+        ? values.skills.split(",").map((skill) => skill.trim()).filter(Boolean)
         : [];
 
       // Відправляємо дані на сервер
@@ -72,7 +73,6 @@ const OnboardingForm = ({ industries }) => {
         skills: formattedSkills,
       });
     } catch (error) {
-      console.error("Onboarding error:", error);
       toast.error("Failed to update profile. Please try again.");
     }
   };
@@ -85,10 +85,23 @@ const OnboardingForm = ({ industries }) => {
     }
   }, [updateResult, updateLoading, router]);
 
+  if (updateLoading || updateResult?.success) {
+    return (
+      <div className="mx-auto max-w-lg">
+        <AILoader
+          title="Setting up your career profile"
+          steps={["Saving your profile…", "Analyzing your industry…", "Collecting salary data…", "Preparing your insights…"]}
+          lines={5}
+        />
+      </div>
+    );
+  }
+
   return (
-    <div className="flex items-center justify-center pt-[100px]">
-      <Card className='w-full max-w-lg mt-10 mx-2'>
+    <div className="flex items-center justify-center">
+      <Card className='glow-border w-full max-w-lg animate-fade-up'>
         <CardHeader>
+          <span className="mb-2 w-fit rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-primary">Step 1 of 1</span>
           <CardTitle className='gradient-title text-4xl'>Complete Your Profile</CardTitle>
           <CardDescription>
             Select your industry to get personalized career insights and recommendations.
@@ -118,7 +131,7 @@ const OnboardingForm = ({ industries }) => {
                 </SelectContent>
               </Select>
               {errors.industry && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {errors.industry.message}
                 </p>
               )}
@@ -143,7 +156,7 @@ const OnboardingForm = ({ industries }) => {
                   </SelectContent>
                 </Select>
                 {errors.subIndustry && (
-                  <p className="text-sm text-red-500">
+                  <p className="text-sm text-destructive">
                     {errors.subIndustry.message}
                   </p>
                 )}
@@ -162,7 +175,7 @@ const OnboardingForm = ({ industries }) => {
                 {...register('experience')}
               />
               {errors.experience && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {errors.experience.message}
                 </p>
               )}
@@ -180,7 +193,7 @@ const OnboardingForm = ({ industries }) => {
                 Separate multiple skills with commas
               </p>
               {errors.skills && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {errors.skills.message}
                 </p>
               )}
@@ -196,22 +209,15 @@ const OnboardingForm = ({ industries }) => {
                 {...register('bio')}
               />
               {errors.bio && (
-                <p className="text-sm text-red-500">
+                <p className="text-sm text-destructive">
                   {errors.bio.message}
                 </p>
               )}
             </div>
 
             {/* Кнопка для відправки форми */}
-            <Button type='submit' className='w-full' disabled={updateLoading}>
-              {updateLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                'Complete Profile'
-              )}
+            <Button type='submit' size='lg' className='w-full' disabled={updateLoading}>
+              Complete profile <ArrowRight />
             </Button>
           </form>
         </CardContent>
