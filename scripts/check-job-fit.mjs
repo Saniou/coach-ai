@@ -1,6 +1,6 @@
 // Run: node scripts/check-job-fit.mjs
 import assert from "node:assert/strict";
-import { jobFit } from "../lib/job-fit.js";
+import { findSkills, jobFit, stripPerks } from "../lib/job-fit.js";
 import { DICTIONARY, SKILL_ENTRIES } from "../lib/skills-dictionary.js";
 import { industries } from "../data/industries.js";
 
@@ -48,5 +48,10 @@ const notes = "- Seniority: Middle Front End Developer\n- Stack: TypeScript, Pix
 const pt = jobFit("Frontend dev: TypeScript, PixiJS, HTML, CSS", notes);
 assert.ok(!pt.matched.concat(pt.missing).includes("Insurance"), JSON.stringify(pt));
 assert.deepEqual(pt.missing, ["GSAP"]);
+
+// a perks block under a heading is skipped until the next heading
+const djinni = "Вимоги:\n- SEO, keyword research\n- Copywriting\nЩо пропонуємо:\n- 14 днів лікарняних\n- Медичне страхування\nОбов'язки:\n- Compliance";
+assert.deepEqual(findSkills(djinni).sort(), ["Compliance", "Copywriting", "SEO"]);
+assert.equal(stripPerks("Benefits: insurance, gym\nReact").trim(), "React");
 
 console.log(`job-fit: ok (${SKILL_ENTRIES.length} skills, ${owner.size} aliases)`);

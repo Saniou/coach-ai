@@ -3,11 +3,21 @@
 // Client-side auth switch: reads the session from ClerkProvider, so it works on
 // every page — including 404s that the Clerk middleware skips.
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { SignInButton, SignedIn, SignedOut, UserButton } from "@clerk/nextjs";
 import { Button } from "./ui/button";
 import NavLinks from "./nav-links";
 
 export default function HeaderAuth() {
+  // public shared resume (/r/…): the viewer is a recruiter, not a user — no app menu
+  if (usePathname()?.startsWith("/r/")) {
+    return (
+      <Link href="/" className="label transition-colors hover:text-foreground">
+        Powered by SensAI
+      </Link>
+    );
+  }
+
   return (
     <div className="flex items-center gap-2 md:gap-3">
       <SignedIn>

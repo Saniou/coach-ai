@@ -3,10 +3,11 @@
 import { useRef, useState } from "react";
 import { format } from "date-fns";
 import Link from "next/link";
-import { CalendarDays, ExternalLink, FileText, Link2, Loader2, MapPin, MoreHorizontal, PenBox, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
+import { BellRing, CalendarClock, CalendarDays, Download, ExternalLink, FileText, Link2, Loader2, MapPin, MoreHorizontal, PenBox, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { createApplication, deleteApplication, extractJob, moveApplication, updateApplication } from "@/actions/applications";
-import { STATUSES } from "@/lib/applications";
+import { RESPONDED, STATUSES, toCsv, upcoming } from "@/lib/applications";
+import Insights from "./insights";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -64,7 +65,10 @@ export default function Board({ initial, options }) {
   const move = async (id, status) => {
     const prev = apps;
     if (prev.find((a) => a.id === id)?.status === status) return;
-    setApps((xs) => xs.map((a) => (a.id === id ? { ...a, status } : a))); // optimistic
+    // optimistic; respondedAt mirrors the server (first answer only) so analytics update at once
+    setApps((xs) =>
+      xs.map((a) => (a.id === id ? { ...a, status, respondedAt: a.respondedAt ?? (RESPONDED.includes(status) ? new Date() : null) } : a))
+    );
     try {
       await moveApplication(id, status);
     } catch (e) {
@@ -95,10 +99,17 @@ export default function Board({ initial, options }) {
             </div>
           ))}
         </dl>
-        <Button onClick={() => setEditing({})}>
-          <Plus /> Add application
-        </Button>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => downloadCsv(apps)} disabled={!apps.length}>
+            <Download /> CSV
+          </Button>
+          <Button onClick={() => setEditing({})}>
+            <Plus /> Add application
+          </Button>
+        </div>
       </div>
+
+      <Upcoming apps={apps} onOpen={setEditing} />
 
       {/* columns scroll sideways on small screens */}
       <div className="-mx-4 overflow-x-auto px-4 pb-4">
@@ -169,6 +180,7 @@ export default function Board({ initial, options }) {
                           </span>
                         )}
                       </div>
+                      <DueChips app={a} />
                       {(a.resume || a.coverLetter || a.url) && (
                         <div className="mt-2 flex flex-wrap gap-1.5 border-t border-border pt-2 text-xs">
                           {a.resume && (
@@ -202,6 +214,8 @@ export default function Board({ initial, options }) {
           })}
         </div>
       </div>
+
+      <Insights apps={apps} />
 
       <ApplicationDialog
         key={editing ? editing.id ?? "new" : "closed"} // fresh draft state per opened card
@@ -281,7 +295,11 @@ function Autofill({ onFill }) {
         return;
       }
       onFill(res);
-      toast.success("Filled from the job ad — review and edit before saving");
+      toast.success(
+        res.source === "page"
+          ? "Filled from the page's job data (no AI used) — review and edit before saving"
+          : "Filled from the job ad — review and edit before saving"
+      );
     } catch (e) {
       toast.error(errText(e));
     } finally {
@@ -408,6 +426,12 @@ function ApplicationDialog({ app: opened, options, onClose, onSaved, onDeleted }
                 defaultValue={app.appliedAt ? dateInput(app.appliedAt) : isNew ? format(new Date(), "yyyy-MM-dd") : ""}
               />
             </Field>
+            <Field label="Interview on">
+              <DatePicker name="interviewAt" defaultValue={dateInput(app.interviewAt)} placeholder="Not scheduled" />
+            </Field>
+            <Field label="Follow up on">
+              <DatePicker name="followUpAt" defaultValue={dateInput(app.followUpAt)} placeholder="No reminder" />
+            </Field>
             <Field label="Location">
               <Input name="location" maxLength={120} defaultValue={app.location ?? ""} placeholder="Remote / Kyiv" />
             </Field>
@@ -512,4 +536,63 @@ function FitBadge({ fit }) {
       </PopoverContent>
     </Popover>
   );
+}
+
+const when = (inDays) => (inDays < 0 ? `${-inDays}d overdue` : inDays === 0 ? "today" : inDays === 1 ? "tomorrow" : `in ${inDays}d`);
+const dueTone = (inDays) => (inDays < 0 ? "text-red-400" : inDays === 0 ? "text-amber-400" : "text-muted-foreground");
+const DueIcon = ({ kind, className }) => (kind === "interview" ? <CalendarClock className={className} /> : <BellRing className={className} />);
+const dueLabel = (kind) => (kind === "interview" ? "Interview" : "Follow up");
+
+// Interview / follow-up dates on a card; overdue and today are highlighted
+function DueChips({ app }) {
+  const rows = upcoming([app], new Date(), 365);
+  if (!rows.length) return null;
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+      {rows.map((r) => (
+        <span key={r.kind} className={cn("inline-flex items-center gap-1", dueTone(r.inDays))}>
+          <DueIcon kind={r.kind} className="h-3 w-3" /> {dueLabel(r.kind)} {fmt(r.date)}
+          {r.inDays <= 1 && ` · ${when(r.inDays)}`}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+// "This week": overdue follow-ups + interviews and follow-ups in the next 7 days
+function Upcoming({ apps, onOpen }) {
+  const rows = upcoming(apps);
+  if (!rows.length) return null;
+  return (
+    <section aria-label="This week" className="mb-6 border border-border">
+      <h2 className="label border-b border-border px-4 py-2.5 text-foreground">This week · {rows.length}</h2>
+      <ul className="divide-y divide-border">
+        {rows.map((r) => (
+          <li key={r.app.id + r.kind}>
+            <button
+              type="button"
+              onClick={() => onOpen(r.app)}
+              className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-white/[0.03]"
+            >
+              <DueIcon kind={r.kind} className="h-4 w-4 shrink-0" />
+              <span className="min-w-0 flex-1 truncate">
+                {dueLabel(r.kind)} — <span className="font-medium">{r.app.company}</span>
+                <span className="text-muted-foreground"> · {r.app.role}</span>
+              </span>
+              <span className={cn("shrink-0 font-mono text-xs", dueTone(r.inDays))}>
+                {fmt(r.date)} · {when(r.inDays)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function downloadCsv(apps) {
+  const url = URL.createObjectURL(new Blob([toCsv(apps)], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `applications-${format(new Date(), "yyyy-MM-dd")}.csv` });
+  a.click();
+  URL.revokeObjectURL(url);
 }

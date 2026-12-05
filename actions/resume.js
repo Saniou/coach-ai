@@ -5,6 +5,7 @@ import { auth } from "@clerk/nextjs/server";
 import { generateText } from "@/lib/gemini";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { randomBytes } from "node:crypto";
 import { cleanTheme, templateOrDefault } from "@/lib/resume-templates";
 
 async function requireUser() {
@@ -70,6 +71,33 @@ export async function saveResume(id, { content, title, template, theme, data }) 
 
   revalidatePath("/resume", "layout");
   return { id };
+}
+
+// Public read-only link: on = new unguessable id (turning it off and on again
+// invalidates old links), off = null.
+export async function setResumeSharing(id, enabled) {
+  const user = await requireUser();
+  const shareId = enabled ? randomBytes(12).toString("base64url") : null;
+  const { count } = await db.resume.updateMany({ where: { id, userId: user.id }, data: { shareId } });
+  if (!count) throw new Error("Resume not found");
+  revalidatePath(`/resume/${id}`);
+  return { shareId };
+}
+
+// Copy of the saved resume (e.g. to tailor it for one job); the copy is private
+export async function duplicateResume(id) {
+  const user = await requireUser();
+  const src = await db.resume.findFirst({
+    where: { id, userId: user.id },
+    select: { title: true, template: true, theme: true, data: true, content: true },
+  });
+  if (!src) throw new Error("Resume not found");
+  const copy = await db.resume.create({
+    data: { ...src, theme: src.theme ?? undefined, data: src.data ?? undefined, title: `${src.title} (copy)`.slice(0, 80), userId: user.id },
+    select: { id: true },
+  });
+  revalidatePath("/resume", "layout");
+  redirect(`/resume/${copy.id}`);
 }
 
 export async function deleteResume(id) {

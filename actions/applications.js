@@ -3,8 +3,9 @@
 import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
-import { cleanApplication, isStatus } from "@/lib/applications";
+import { RESPONDED, cleanApplication, isStatus } from "@/lib/applications";
 import { jobFit } from "@/lib/job-fit";
+import { parseJobPosting } from "@/lib/job-posting";
 import { generateJSON } from "@/lib/gemini";
 import { PublicError, fetchPageText } from "@/lib/safe-fetch";
 
@@ -68,6 +69,12 @@ async function ownLinks(userId, data) {
   return { ...data, resumeId: resume?.id ?? null, coverLetterId: letter?.id ?? null };
 }
 
+// first answer from the company (for "avg. days to response"); set once, never moved
+const markResponded = (userId, id, status) =>
+  RESPONDED.includes(status)
+    ? db.application.updateMany({ where: { id, userId, respondedAt: null }, data: { respondedAt: new Date() } })
+    : null;
+
 export async function createApplication(input) {
   const user = await requireUser();
   const data = await ownLinks(user.id, cleanApplication(input));
@@ -81,6 +88,7 @@ export async function updateApplication(id, input) {
   const data = await ownLinks(user.id, cleanApplication(input));
   const { count } = await db.application.updateMany({ where: { id, userId: user.id }, data });
   if (!count) throw new Error("Application not found");
+  await markResponded(user.id, id, data.status);
   revalidatePath("/applications");
   return withFit(await db.application.findUnique({ where: { id }, include: INCLUDE }), industrySkills(user));
 }
@@ -90,6 +98,7 @@ export async function moveApplication(id, status) {
   const user = await requireUser();
   const { count } = await db.application.updateMany({ where: { id, userId: user.id }, data: { status } });
   if (!count) throw new Error("Application not found");
+  await markResponded(user.id, id, status);
   revalidatePath("/applications");
   return { id, status };
 }
@@ -135,6 +144,9 @@ async function extractJobFields({ url, text }) {
   let finalUrl = null;
   if (!source) {
     const page = await fetchPageText(url); // throws a readable error
+    // structured JobPosting data on the page: no AI call needed
+    const posting = parseJobPosting(page.html);
+    if (posting) return { ...posting, url: page.url, source: "page" };
     source = page.text;
     finalUrl = page.url;
   } else if (url && /^https?:\/\//i.test(url)) {

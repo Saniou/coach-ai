@@ -61,6 +61,7 @@ model Resume {
   content   String   @db.Text // Markdown version (plain export)
   atsScore  Float?
   feedback  String? // JSON of the last ATS analysis (actions/ats.js)
+  shareId   String?  @unique // public read-only link /r/<shareId>; null = private
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -99,6 +100,9 @@ model Application {
   salary        String?
   notes         String?      @db.Text
   appliedAt     DateTime?
+  followUpAt    DateTime? // reminder: write to the recruiter
+  interviewAt   DateTime?
+  respondedAt   DateTime? // set on the first move to INTERVIEW/OFFER/REJECTED (analytics)
   resumeId      String?
   resume        Resume?      @relation(fields: [resumeId], references: [id], onDelete: SetNull)
   coverLetterId String?

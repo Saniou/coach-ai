@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useForm, Controller, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Download, FileText, Loader2, Pipette, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { Check, Copy, Download, FileText, Loader2, Pipette, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/page-header";
 import ResumeDocument from "@/components/resume-document";
@@ -23,7 +23,9 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { deleteResume, saveResume } from "@/actions/resume";
+import { deleteResume, duplicateResume, saveResume } from "@/actions/resume";
+import { useFormStatus } from "react-dom";
+import ShareButton from "./share-button";
 import {
   RESUME_TEMPLATES,
   SAMPLE_RESUME,
@@ -33,7 +35,7 @@ import {
   resolveTheme,
   templateOrDefault,
 } from "@/lib/resume-templates";
-import { EntryForm } from "./entry-form";
+import { EntryForm, MoveButtons } from "./entry-form";
 import AtsPanel from "./ats-panel";
 import useFetch from "@/hooks/use-fetch";
 import { useUser } from "@clerk/nextjs";
@@ -77,6 +79,16 @@ function toMarkdown(d) {
     .join("\n\n");
 }
 
+// copies the last saved version; inside a <form action> so the redirect just works
+function DuplicateButton() {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" variant="ghost" size="icon" disabled={pending} aria-label="Duplicate resume" title="Duplicate (last saved version)">
+      {pending ? <Loader2 className="animate-spin" /> : <Copy />}
+    </Button>
+  );
+}
+
 function Section({ title, children }) {
   return (
     <section className="glass space-y-4 p-5">
@@ -98,15 +110,16 @@ function Field({ label, error, children }) {
 
 // Optional list of { title, organization?, description? } rows (certifications, strengths, passions)
 function HighlightList({ control, register, name, item, issuer }) {
-  const { fields, append, remove } = useFieldArray({ control, name });
+  const { fields, append, remove, move } = useFieldArray({ control, name });
   return (
     <div className="space-y-3">
       {fields.map((f, i) => (
         <div key={f.id} className="grid gap-2 border border-border p-3 md:grid-cols-2">
           <div className="flex items-center justify-between md:col-span-2">
-            <p className="text-sm font-medium">
+            <p className="mr-auto text-sm font-medium">
               {item} {i + 1}
             </p>
+            <MoveButtons index={i} count={fields.length} label={item.toLowerCase()} onMove={(to) => move(i, to)} />
             <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(i)} aria-label={`Remove ${item.toLowerCase()} ${i + 1}`}>
               <X className="h-4 w-4" />
             </Button>
@@ -282,6 +295,10 @@ export default function ResumeBuilder({ resume }) {
               {isSaving ? <Loader2 className="animate-spin" /> : <Save />}
               {isSaving ? "Saving…" : "Save"}
             </Button>
+            <form action={duplicateResume.bind(null, resume.id)}>
+              <DuplicateButton />
+            </form>
+            <ShareButton resumeId={resume.id} initialShareId={resume.shareId} />
             <Button variant="outline" onClick={downloadDocx} disabled={isDocx || !filled}>
               {isDocx ? <Loader2 className="animate-spin" /> : <FileText />}
               Word

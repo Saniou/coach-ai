@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { MonthPicker } from "@/components/ui/month-picker";
 import { entrySchema } from "@/app/lib/schema";
-import { Sparkles, PlusCircle, X, Loader2, Check } from "lucide-react";
+import { Sparkles, PlusCircle, X, Loader2, Check, ChevronUp, ChevronDown } from "lucide-react";
 import { improveWithAI } from "@/actions/resume";
 import { toast } from "sonner";
 import useFetch from "@/hooks/use-fetch";
@@ -113,6 +113,16 @@ export function EntryForm({ type, entries, onChange }) {
             </p>
             {item.description && <p className="whitespace-pre-wrap text-sm">{item.description}</p>}
           </div>
+          <MoveButtons
+            index={index}
+            count={entries.length}
+            label={type.toLowerCase()}
+            onMove={(to) => {
+              const next = [...entries];
+              next.splice(to, 0, next.splice(index, 1)[0]);
+              onChange(next);
+            }}
+          />
           <Button variant="ghost" size="icon" type="button" onClick={() => handleDelete(index)} aria-label={`Remove ${type.toLowerCase()} ${index + 1}`}>
             <X className="h-4 w-4" />
           </Button>
@@ -212,6 +222,20 @@ export function EntryForm({ type, entries, onChange }) {
           <PlusCircle className="h-4 w-4" /> Add {type.toLowerCase()}
         </Button>
       )}
+    </div>
+  );
+}
+// Up/down reordering for resume list items (buttons, so it works by keyboard and touch)
+export function MoveButtons({ index, count, label, onMove }) {
+  if (count < 2) return null;
+  return (
+    <div className="flex">
+      <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={index === 0} onClick={() => onMove(index - 1)} aria-label={`Move ${label} ${index + 1} up`}>
+        <ChevronUp className="h-4 w-4" />
+      </Button>
+      <Button type="button" variant="ghost" size="icon" className="h-7 w-7" disabled={index === count - 1} onClick={() => onMove(index + 1)} aria-label={`Move ${label} ${index + 1} down`}>
+        <ChevronDown className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
