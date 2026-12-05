@@ -6,7 +6,7 @@ import Link from "next/link";
 import { BellRing, CalendarClock, CalendarDays, Download, ExternalLink, FileText, Link2, Loader2, MapPin, MoreHorizontal, PenBox, Plus, Sparkles, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { createApplication, deleteApplication, extractJob, moveApplication, updateApplication } from "@/actions/applications";
-import { RESPONDED, STATUSES, toCsv, upcoming } from "@/lib/applications";
+import { RESPONDED, STATUSES, toCsvBytes, upcoming } from "@/lib/applications";
 import Insights from "./insights";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -591,7 +591,7 @@ function Upcoming({ apps, onOpen }) {
 }
 
 function downloadCsv(apps) {
-  const url = URL.createObjectURL(new Blob([toCsv(apps)], { type: "text/csv;charset=utf-8" }));
+  const url = URL.createObjectURL(new Blob([toCsvBytes(apps)], { type: "text/csv;charset=utf-16le" }));
   const a = Object.assign(document.createElement("a"), { href: url, download: `applications-${format(new Date(), "yyyy-MM-dd")}.csv` });
   a.click();
   URL.revokeObjectURL(url);

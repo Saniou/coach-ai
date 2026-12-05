@@ -55,11 +55,19 @@ assert.equal(an.scored, 2);
 console.log("analytics: ok");
 
 // csv
-import { toCsv } from "../lib/applications.js";
-const csv = toCsv([{ company: 'Acme, "Inc"', role: "=HYPERLINK()", status: "OFFER", notes: "- line 1\n- line 2", fit: { score: 80 } }]);
-assert.ok(csv.startsWith("\uFEFFCompany,Role,Status"));
-const row = csv.split("\r\n")[1];
-assert.ok(row.startsWith('"Acme, ""Inc""",\'=HYPERLINK(),Offer,'), row); // quoted, formula defused
-assert.ok(row.includes('"- line 1\n- line 2"') || row.includes("\"'- line 1\n- line 2\""), row);
-assert.ok(row.includes(",80,"), row);
+import { toCsv, toCsvBytes } from "../lib/applications.js";
+import { writeFileSync } from "node:fs";
+const sample = [
+  { company: 'Acme, "Inc"', role: "=HYPERLINK()", status: "OFFER", location: "\u041A\u0438\u0457\u0432, \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u043E", notes: "- line 1\r\n- line 2", fit: { score: 80 } },
+  { company: "Playtech", role: "Middle Front End Developer", status: "APPLIED", url: "https://jobs.dou.ua/x/" },
+];
+const csv = toCsv(sample);
+assert.ok(csv.startsWith("\uFEFFCompany\tRole\tStatus"));
+const row = csv.split("\r\n")[1].split("\t");
+assert.deepEqual(row.slice(0, 3), ['"Acme, ""Inc"""', "'=HYPERLINK()", "Offer"]); // quoted, formula defused
+assert.equal(row[6], "\u041A\u0438\u0457\u0432, \u0432\u0456\u0434\u0434\u0430\u043B\u0435\u043D\u043E"); // commas are fine in TSV
+assert.equal(row[11], '"\u2022 line 1\n\u2022 line 2"'); // bullets, one multi-line cell
+const bytes = toCsvBytes(sample);
+assert.deepEqual([...bytes.slice(0, 4)], [0xff, 0xfe, 0x43, 0x00]); // UTF-16LE BOM + "C"
+if (process.argv[2]) writeFileSync(process.argv[2], bytes); // sample file for a manual Excel check
 console.log("csv: ok");
