@@ -4,30 +4,47 @@ import { db } from "@/lib/prisma";
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { cleanApplication, isStatus } from "@/lib/applications";
+import { jobFit } from "@/lib/job-fit";
 import { generateJSON } from "@/lib/gemini";
 import { PublicError, fetchPageText } from "@/lib/safe-fetch";
 
 async function requireUser() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
-  const user = await db.user.findUnique({ where: { clerkUserId: userId }, select: { id: true } });
+  const user = await db.user.findUnique({ where: { clerkUserId: userId }, select: USER_SELECT });
   if (!user) throw new Error("User not found");
   return user;
 }
 
+// + the user's industry skills, used as extra terms by the offline fit check
+const USER_SELECT = { id: true, industryInsight: { select: { topSkills: true, recommendedSkills: true } } };
+const industrySkills = (user) => [...(user?.industryInsight?.topSkills ?? []), ...(user?.industryInsight?.recommendedSkills ?? [])];
+
 const INCLUDE = {
-  resume: { select: { id: true, title: true } },
+  resume: { select: { id: true, title: true, content: true } },
   coverLetter: { select: { id: true, companyName: true, jobTitle: true } },
+};
+
+// Offline keyword match of the attached resume against role + notes (no AI tokens).
+// The resume text is used here and not sent to the client.
+const withFit = (app, skills) => {
+  if (!app?.resume) return app;
+  const { content, ...resume } = app.resume;
+  return { ...app, resume, fit: jobFit(content, `${app.role}\n${app.notes ?? ""}`, skills) };
 };
 
 export async function getApplications() {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
-  return db.application.findMany({
-    where: { user: { clerkUserId: userId } },
+  const user = await db.user.findUnique({ where: { clerkUserId: userId }, select: USER_SELECT });
+  if (!user) return [];
+  const apps = await db.application.findMany({
+    where: { userId: user.id },
     include: INCLUDE,
     orderBy: { updatedAt: "desc" },
   });
+  const skills = industrySkills(user);
+  return apps.map((a) => withFit(a, skills));
 }
 
 // Resumes and letters the user can attach to an application
@@ -56,7 +73,7 @@ export async function createApplication(input) {
   const data = await ownLinks(user.id, cleanApplication(input));
   const app = await db.application.create({ data: { ...data, userId: user.id }, include: INCLUDE });
   revalidatePath("/applications");
-  return app;
+  return withFit(app, industrySkills(user));
 }
 
 export async function updateApplication(id, input) {
@@ -65,7 +82,7 @@ export async function updateApplication(id, input) {
   const { count } = await db.application.updateMany({ where: { id, userId: user.id }, data });
   if (!count) throw new Error("Application not found");
   revalidatePath("/applications");
-  return db.application.findUnique({ where: { id }, include: INCLUDE });
+  return withFit(await db.application.findUnique({ where: { id }, include: INCLUDE }), industrySkills(user));
 }
 
 export async function moveApplication(id, status) {

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
@@ -175,6 +176,7 @@ export default function Board({ initial, options }) {
                               <FileText className="h-3 w-3" /> {a.resume.title}
                             </Link>
                           )}
+                          {a.fit && <FitBadge fit={a.fit} />}
                           {a.coverLetter && (
                             <Link href={`/ai-cover-letter/${a.coverLetter.id}`} className="inline-flex items-center gap-1 hover:text-foreground">
                               <PenBox className="h-3 w-3" /> Letter
@@ -475,5 +477,39 @@ function Field({ label, className, children }) {
       <span className="text-sm font-medium">{label}</span>
       {children}
     </label>
+  );
+}
+
+// Offline keyword match (lib/job-fit.js): attached resume vs role + notes
+function FitBadge({ fit }) {
+  const tone = fit.score >= 70 ? "text-emerald-400" : fit.score >= 40 ? "text-amber-400" : "text-red-400";
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type="button" className={cn("inline-flex items-center gap-1 font-mono hover:underline", tone)} aria-label={`Resume fit ${fit.score}%, show keywords`}>
+          {fit.score}% fit
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 space-y-3 p-3 text-xs" align="start">
+        <p className="text-muted-foreground">Skills from the role and notes found in the attached resume. Checked offline, no AI.</p>
+        {[["In your resume", fit.matched, "border-emerald-400/40 text-emerald-300"], ["Missing", fit.missing, "border-red-400/40 text-red-300"]].map(
+          ([label, list, cls]) =>
+            list.length > 0 && (
+              <div key={label}>
+                <p className="label mb-1.5">
+                  {label} · {list.length}
+                </p>
+                <div className="flex flex-wrap gap-1">
+                  {list.map((k) => (
+                    <span key={k} className={cn("border px-1.5 py-0.5", cls)}>
+                      {k}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )
+        )}
+      </PopoverContent>
+    </Popover>
   );
 }
