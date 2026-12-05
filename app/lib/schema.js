@@ -23,7 +23,10 @@ export const onboardingSchema = z.object({
 });
 
 export const contactSchema = z.object({
-    email: z.string().email("Invalid email address"),
+    name: z.string().optional(),
+    headline: z.string().optional(),
+    location: z.string().optional(),
+    email: z.string().email("Invalid email address").or(z.literal("")).optional(),
     mobile: z.string().optional(),
     linkedin: z.string().optional(),
     twitter: z.string().optional(),
@@ -34,6 +37,7 @@ export const entrySchema = z.object({
     organization: z.string().min(1, "Organization is required"),
     startDate: z.string().min(1, "Start date is required"),
     endDate: z.string().optional(),
+    location: z.string().optional(),
     description: z.string().min(1, "Description is required"),
     current: z.boolean().default(false),
 }).refine((data) => data.current || !!data.endDate, {
@@ -45,6 +49,12 @@ export const entrySchema = z.object({
     path: ['endDate'],
 });
 
+export const highlightSchema = z.object({
+    title: z.string().optional(),
+    organization: z.string().optional(),
+    description: z.string().optional(),
+});
+
 export const resumeSchema = z.object({
     contactInfo: contactSchema,
     summary: z.string().min(1, "Professional summary is required"),
@@ -52,6 +62,10 @@ export const resumeSchema = z.object({
     experience: z.array(entrySchema),
     education: z.array(entrySchema),
     projects: z.array(entrySchema),
+    // optional "highlight" lists: { title, organization?, description? }
+    certifications: z.array(highlightSchema).optional(),
+    strengths: z.array(highlightSchema).optional(),
+    passions: z.array(highlightSchema).optional(),
 });
 
 export const coverLetterSchema = z.object({

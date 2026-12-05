@@ -44,6 +44,7 @@ export function EntryForm({ type, entries, onChange }) {
       organization: "",
       startDate: "",
       endDate: "",
+      location: "",
       description: "",
       current: false,
     },
@@ -105,6 +106,7 @@ export function EntryForm({ type, entries, onChange }) {
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">
                 {item.title} @ {item.organization}
+                {item.location && <span className="ml-2 font-normal text-muted-foreground">· {item.location}</span>}
               </CardTitle>
               <Button
                 variant="outline"
@@ -160,6 +162,8 @@ export function EntryForm({ type, entries, onChange }) {
               </div>
             </div>
 
+            <Input placeholder="Location (optional), e.g. Kyiv, Ukraine" {...register("location")} />
+
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Input
@@ -205,7 +209,7 @@ export function EntryForm({ type, entries, onChange }) {
 
             <div className="space-y-2">
               <Textarea
-                placeholder={`Description of your ${type.toLowerCase()}`}
+                placeholder={`Description of your ${type.toLowerCase()}. Start lines with "-" for bullet points.`}
                 className="h-32"
                 {...register("description")}
                 error={errors.description}
@@ -257,6 +261,7 @@ export function EntryForm({ type, entries, onChange }) {
 
       {!isAdding && (
         <Button
+          type="button" // inside the resume <form>: without this it submitted (saved) the resume
           className="w-full"
           variant="outline"
           onClick={() => setIsAdding(true)}

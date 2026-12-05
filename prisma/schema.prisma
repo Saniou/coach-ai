@@ -31,7 +31,7 @@ model User {
   // Relations
   skills      String[] // Array of skills
   assessments Assessment[]
-  resume      Resume?
+  resumes     Resume[]
   coverLetter CoverLetter[]
 }
 
@@ -51,13 +51,19 @@ model Assessment {
 
 model Resume {
   id        String   @id @default(cuid())
-  userId    String   @unique // One resume per user
+  userId    String
   user      User     @relation(fields: [userId], references: [id])
-  content   String   @db.Text // Markdown content
+  title     String   @default("Untitled resume")
+  template  String   @default("double") // see lib/resume-templates.js
+  theme     Json? // template colour/element overrides; null = template defaults
+  data      Json? // structured form values the templates render from
+  content   String   @db.Text // Markdown version (plain export)
   atsScore  Float?
   feedback  String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model CoverLetter {
