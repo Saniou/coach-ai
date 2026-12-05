@@ -46,7 +46,7 @@ export default function ClearDataButton() {
         <AlertDialogHeader>
           <AlertDialogTitle>Reset your profile?</AlertDialogTitle>
           <AlertDialogDescription>
-            This permanently deletes your resume, cover letters and quiz history, and takes you back to
+            This permanently deletes your resumes, cover letters, applications and quiz history, and takes you back to
             onboarding.
           </AlertDialogDescription>
         </AlertDialogHeader>

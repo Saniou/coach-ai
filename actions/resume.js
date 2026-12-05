@@ -22,7 +22,7 @@ export async function getResumes({ withData = false } = {}) {
 
   return db.resume.findMany({
     where: { user: { clerkUserId: userId } },
-    select: { id: true, title: true, template: true, updatedAt: true, ...(withData && { theme: true, data: true, content: true }) },
+    select: { id: true, title: true, template: true, updatedAt: true, ...(withData && { theme: true, data: true, content: true, atsScore: true }) },
     orderBy: { updatedAt: "desc" },
   });
 }

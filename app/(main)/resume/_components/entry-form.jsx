@@ -8,15 +8,9 @@ import { format, parse } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { MonthPicker } from "@/components/ui/month-picker";
 import { entrySchema } from "@/app/lib/schema";
-import { Sparkles, PlusCircle, X, Pencil, Save, Loader2 } from "lucide-react";
+import { Sparkles, PlusCircle, X, Loader2, Check } from "lucide-react";
 import { improveWithAI } from "@/actions/resume";
 import { toast } from "sonner";
 import useFetch from "@/hooks/use-fetch";
@@ -98,128 +92,99 @@ export function EntryForm({ type, entries, onChange }) {
     });
   };
 
+  const cancel = () => {
+    reset();
+    setIsAdding(false);
+  };
+  const err = (e) => e && <p className="text-sm text-destructive">{e.message}</p>;
+
+  // same box style as the Certifications/Passions/Strengths blocks
   return (
-    <div className="space-y-4">
-      <div className="space-y-4">
-        {entries.map((item, index) => (
-          <Card key={index}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                {item.title} @ {item.organization}
-                {item.location && <span className="ml-2 font-normal text-muted-foreground">· {item.location}</span>}
-              </CardTitle>
-              <Button
-                variant="outline"
-                size="icon"
-                type="button"
-                onClick={() => handleDelete(index)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">
-                {item.current
-                  ? `${item.startDate} - Present`
-                  : `${item.startDate} - ${item.endDate}`}
-              </p>
-              <p className="mt-2 text-sm whitespace-pre-wrap">
-                {item.description}
-              </p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+    <div className="space-y-3">
+      {entries.map((item, index) => (
+        <div key={index} className="flex items-start gap-2 border border-border p-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-sm font-medium">
+              {item.title} @ {item.organization}
+              {item.location && <span className="ml-2 font-normal text-muted-foreground">· {item.location}</span>}
+            </p>
+            <p className="text-sm text-muted-foreground">
+              {item.startDate} - {item.current ? "Present" : item.endDate}
+            </p>
+            {item.description && <p className="whitespace-pre-wrap text-sm">{item.description}</p>}
+          </div>
+          <Button variant="ghost" size="icon" type="button" onClick={() => handleDelete(index)} aria-label={`Remove ${type.toLowerCase()} ${index + 1}`}>
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+      ))}
 
       {isAdding && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Add {type}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Input
-                  placeholder="Title/Position"
-                  {...register("title")}
-                  error={errors.title}
-                />
-                {errors.title && (
-                  <p className="text-sm text-destructive">{errors.title.message}</p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Input
-                  placeholder="Organization/Company"
-                  {...register("organization")}
-                  error={errors.organization}
-                />
-                {errors.organization && (
-                  <p className="text-sm text-destructive">
-                    {errors.organization.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <Input placeholder="Location (optional), e.g. Kyiv, Ukraine" {...register("location")} />
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Input
-                  type="month"
-                  {...register("startDate")}
-                  error={errors.startDate}
-                />
-                {errors.startDate && (
-                  <p className="text-sm text-destructive">
-                    {errors.startDate.message}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <Input
-                  type="month"
-                  {...register("endDate")}
-                  disabled={current}
-                  error={errors.endDate}
-                />
-                {errors.endDate && (
-                  <p className="text-sm text-destructive">
-                    {errors.endDate.message}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex items-center space-x-2">
+        <div className="grid gap-2 border border-border p-3 md:grid-cols-2">
+          <div className="flex items-center justify-between md:col-span-2">
+            <p className="text-sm font-medium">Add {type.toLowerCase()}</p>
+            <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={cancel} aria-label="Cancel">
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <div className="space-y-1">
+            <Input placeholder="Title/Position" aria-label="Title/Position" {...register("title")} />
+            {err(errors.title)}
+          </div>
+          <div className="space-y-1">
+            <Input placeholder="Organization/Company" aria-label="Organization/Company" {...register("organization")} />
+            {err(errors.organization)}
+          </div>
+          <Input
+            placeholder="Location (optional), e.g. Kyiv, Ukraine"
+            aria-label="Location"
+            className="md:col-span-2"
+            {...register("location")}
+          />
+          <div className="space-y-1">
+            <MonthPicker
+              aria-label="Start date"
+              placeholder="Start date"
+              value={watch("startDate")}
+              onChange={(v) => setValue("startDate", v, { shouldValidate: true })}
+            />
+            {err(errors.startDate)}
+          </div>
+          <div className="space-y-1">
+            <MonthPicker
+              aria-label="End date"
+              placeholder={current ? "Present" : "End date"}
+              value={current ? "" : watch("endDate")}
+              disabled={current}
+              onChange={(v) => setValue("endDate", v, { shouldValidate: true })}
+            />
+            {err(errors.endDate)}
+          </div>
+          <label className="flex w-fit cursor-pointer items-center gap-2 py-1 text-sm md:col-span-2">
+            <span className="relative grid h-4 w-4 place-items-center">
               <input
                 type="checkbox"
-                id="current"
-                {...register("current")}
-                onChange={(e) => {
-                  setValue("current", e.target.checked);
-                  if (e.target.checked) {
-                    setValue("endDate", "");
-                  }
+                className="peer absolute inset-0 cursor-pointer appearance-none border border-input bg-transparent transition-colors checked:border-foreground checked:bg-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              {...register("current")}
+              onChange={(e) => {
+                setValue("current", e.target.checked);
+                  if (e.target.checked) setValue("endDate", "");
                 }}
               />
-              <label htmlFor="current">Current {type}</label>
-            </div>
-
-            <div className="space-y-2">
-              <Textarea
-                placeholder={`Description of your ${type.toLowerCase()}. Start lines with "-" for bullet points.`}
-                className="h-32"
-                {...register("description")}
-                error={errors.description}
-              />
-              {errors.description && (
-                <p className="text-sm text-destructive">
-                  {errors.description.message}
-                </p>
-              )}
-            </div>
+              <Check className="pointer-events-none relative h-3 w-3 text-background opacity-0 peer-checked:opacity-100" />
+            </span>
+            Current {type.toLowerCase()}
+          </label>
+          <div className="space-y-1 md:col-span-2">
+            <Textarea
+              placeholder={`Description of your ${type.toLowerCase()}. Start lines with "-" for bullet points.`}
+              aria-label="Description"
+              className="min-h-28"
+              {...register("description")}
+            />
+            {err(errors.description)}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2">
             <Button
               type="button"
               variant="ghost"
@@ -227,36 +192,14 @@ export function EntryForm({ type, entries, onChange }) {
               onClick={handleImproveDescription}
               disabled={isImproving || !watch("description")}
             >
-              {isImproving ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Improving...
-                </>
-              ) : (
-                <>
-                  <Sparkles className="h-4 w-4 mr-2" />
-                  Improve with AI
-                </>
-              )}
+              {isImproving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+              {isImproving ? "Improving..." : "Improve with AI"}
             </Button>
-          </CardContent>
-          <CardFooter className="flex justify-end space-x-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                reset();
-                setIsAdding(false);
-              }}
-            >
-              Cancel
+            <Button type="button" variant="outline" onClick={handleAdd}>
+              <PlusCircle className="h-4 w-4" /> Save {type.toLowerCase()}
             </Button>
-            <Button type="button" onClick={handleAdd}>
-              <PlusCircle className="h-4 w-4 mr-2" />
-              Add Entry
-            </Button>
-          </CardFooter>
-        </Card>
+          </div>
+        </div>
       )}
 
       {!isAdding && (
@@ -266,8 +209,7 @@ export function EntryForm({ type, entries, onChange }) {
           variant="outline"
           onClick={() => setIsAdding(true)}
         >
-          <PlusCircle className="h-4 w-4 mr-2" />
-          Add {type}
+          <PlusCircle className="h-4 w-4" /> Add {type.toLowerCase()}
         </Button>
       )}
     </div>

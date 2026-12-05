@@ -41,7 +41,10 @@ export default async function ResumesPage() {
                 </div>
               </div>
               <div>
-                <p className="label">{getTemplate(r.template).name}</p>
+                <p className="label flex justify-between gap-2">
+                  <span>{getTemplate(r.template).name}</span>
+                  {r.atsScore != null && <span className="text-foreground">ATS {Math.round(r.atsScore)}</span>}
+                </p>
                 <h2 className="mt-1 truncate font-display text-xl">{r.title}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Edited {r.updatedAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}

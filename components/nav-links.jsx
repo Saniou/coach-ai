@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, GraduationCap, LayoutDashboard, PenBox } from "lucide-react";
+import { FileText, GraduationCap, KanbanSquare, LayoutDashboard, PenBox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
@@ -10,6 +10,7 @@ const LINKS = [
   { href: "/resume", num: "02", label: "Resume", icon: FileText },
   { href: "/ai-cover-letter", num: "03", label: "Letters", icon: PenBox },
   { href: "/interview", num: "04", label: "Interview", icon: GraduationCap },
+  { href: "/applications", num: "05", label: "Tracker", icon: KanbanSquare },
 ];
 
 export default function NavLinks() {

@@ -34,6 +34,7 @@ import {
   templateOrDefault,
 } from "@/lib/resume-templates";
 import { EntryForm } from "./entry-form";
+import AtsPanel from "./ats-panel";
 import useFetch from "@/hooks/use-fetch";
 import { useUser } from "@clerk/nextjs";
 import { entriesToMarkdown } from "@/app/lib/helper";
@@ -101,20 +102,27 @@ function HighlightList({ control, register, name, item, issuer }) {
   return (
     <div className="space-y-3">
       {fields.map((f, i) => (
-        <div key={f.id} className="grid gap-2 border border-border p-3 md:grid-cols-[1fr_1fr_auto]">
-          <Input {...register(`${name}.${i}.title`)} placeholder={`${item} title`} aria-label={`${item} ${i + 1} title`} />
-          {issuer ? (
-            <Input {...register(`${name}.${i}.organization`)} placeholder={issuer} aria-label={`${item} ${i + 1} ${issuer}`} />
-          ) : (
-            <span className="hidden md:block" />
-          )}
-          <Button type="button" variant="ghost" size="icon" onClick={() => remove(i)} aria-label={`Remove ${item.toLowerCase()} ${i + 1}`}>
-            <X />
-          </Button>
+        <div key={f.id} className="grid gap-2 border border-border p-3 md:grid-cols-2">
+          <div className="flex items-center justify-between md:col-span-2">
+            <p className="text-sm font-medium">
+              {item} {i + 1}
+            </p>
+            <Button type="button" variant="ghost" size="icon" className="h-7 w-7" onClick={() => remove(i)} aria-label={`Remove ${item.toLowerCase()} ${i + 1}`}>
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+          <Input
+            {...register(`${name}.${i}.title`)}
+            placeholder={`${item} title`}
+            aria-label={`${item} ${i + 1} title`}
+            className={issuer ? undefined : "md:col-span-2"}
+          />
+          {issuer && <Input {...register(`${name}.${i}.organization`)} placeholder={issuer} aria-label={`${item} ${i + 1} ${issuer}`} />}
           <Textarea
             {...register(`${name}.${i}.description`)}
             placeholder="Short description (optional)"
-            className="min-h-16 md:col-span-3"
+            aria-label={`${item} ${i + 1} description`}
+            className="min-h-16 md:col-span-2"
           />
         </div>
       ))}
@@ -308,7 +316,12 @@ export default function ResumeBuilder({ resume }) {
         <TabsList className="h-11 p-1">
           <TabsTrigger value="edit" className="px-4">Content</TabsTrigger>
           <TabsTrigger value="design" className="px-4">Design</TabsTrigger>
+          <TabsTrigger value="ats" className="px-4">ATS check</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="ats">
+          <AtsPanel resumeId={resume.id} content={filled ? toMarkdown(data) : legacy ?? ""} saved={resume.feedback} />
+        </TabsContent>
 
         <TabsContent value="edit">
           <form onSubmit={(e) => { e.preventDefault(); onSubmit(); }} className="mt-4 space-y-4">

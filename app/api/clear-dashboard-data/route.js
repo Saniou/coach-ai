@@ -15,6 +15,7 @@ export async function POST() {
 
   try {
     await db.$transaction([
+      db.application.deleteMany({ where: { userId: user.id } }),
       db.coverLetter.deleteMany({ where: { userId: user.id } }),
       db.assessment.deleteMany({ where: { userId: user.id } }),
       db.resume.deleteMany({ where: { userId: user.id } }),
