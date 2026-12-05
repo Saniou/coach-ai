@@ -159,7 +159,7 @@
   height: 100%;
 }
 
-/* hero screenshot tilt */
+/* hero banner 3D tilt (components/hero-tilt.jsx) */
 .hero-image-wrapper {
   perspective: 1200px;
 }

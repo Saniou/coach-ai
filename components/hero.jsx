@@ -1,21 +1,10 @@
-"use client";
-
-import { useEffect, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Button } from "./ui/button";
+import HeroReveal from "./hero-reveal";
+import HeroTilt from "./hero-tilt";
 
 export default function HeroSection() {
-  const imageRef = useRef(null);
-
-  useEffect(() => {
-    const el = imageRef.current;
-    const onScroll = () => el.classList.toggle("scrolled", window.scrollY > 100);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   return (
     <section className="container relative pt-32 md:pt-40">
       <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[32rem] w-[60rem] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_255_255/0.09),transparent)]" aria-hidden />
@@ -50,25 +39,17 @@ export default function HeroSection() {
         </div>
       </div>
 
-      <div className="hero-image-wrapper animate-fade-up [animation-delay:240ms]">
-        <figure ref={imageRef} className="hero-image">
-          <div className="glow-border border border-border bg-gradient-to-b from-white/[0.06] to-transparent p-2 shadow-[0_40px_120px_-40px_rgb(255_255_255/0.15)]">
-            <Image
-              src="/banner5.jpg"
-              width={1280}
-              height={720}
-              priority
-              sizes="(max-width: 1280px) 100vw, 1280px"
-              alt="SensAI dashboard preview"
-              className="h-auto w-full grayscale-[35%]"
-            />
-          </div>
-          <figcaption className="label mt-3 flex justify-between">
-            <span>Fig. 01 — Dashboard</span>
-            <span>Industry insights, weekly</span>
-          </figcaption>
-        </figure>
-      </div>
+      <HeroTilt>
+      <figure className="animate-fade-up [animation-delay:240ms]">
+        <div className="glow-border border border-border bg-gradient-to-b from-white/[0.06] to-transparent p-2 shadow-[0_40px_120px_-40px_rgb(255_255_255/0.15)]">
+          <HeroReveal alt="Career coach and candidate in a mock interview" />
+        </div>
+        <figcaption className="label mt-3 flex justify-between">
+          <span>Fig. 01 — Mock interview</span>
+          <span>Scroll, then hover to reveal colour</span>
+        </figcaption>
+      </figure>
+      </HeroTilt>
     </section>
   );
 }
