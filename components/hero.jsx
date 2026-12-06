@@ -7,7 +7,7 @@ import HeroTilt from "./hero-tilt";
 export default function HeroSection() {
   return (
     <section className="container relative pt-32 md:pt-40">
-      <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[32rem] w-[60rem] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_255_255/0.09),transparent)]" aria-hidden />
+      <div className="pointer-events-none absolute left-1/2 top-10 -z-10 h-[32rem] w-[min(60rem,100vw)] -translate-x-1/2 bg-[radial-gradient(closest-side,rgb(255_255_255/0.09),transparent)]" aria-hidden />
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4 animate-fade-up">
         <p className="label">— SensAI / AI career coach</p>
         <p className="label">Insights · Resume · Letters · Interview</p>

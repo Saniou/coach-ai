@@ -70,6 +70,9 @@
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
   }
+  /* on html too: that is what the mobile viewport uses, so a too-wide decoration
+     can't widen the layout and zoom the whole page out */
+  html,
   body {
     overflow-x: clip;
   }

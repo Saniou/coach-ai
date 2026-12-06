@@ -38,7 +38,7 @@ export default function PerformanceChart({ assessments = [] }) {
                   cursor={{ stroke: "hsl(var(--primary) / 0.4)" }}
                   content={({ active, payload }) =>
                     active && payload?.length ? (
-                      <div className="glass rounded-xl px-3 py-2 text-sm shadow-xl">
+                      <div className="border border-border bg-popover px-3 py-2 text-sm shadow-xl">
                         <p className="font-semibold">{payload[0].value}%</p>
                         <p className="text-xs text-muted-foreground">{payload[0].payload.date}</p>
                       </div>

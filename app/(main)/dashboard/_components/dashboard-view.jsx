@@ -52,7 +52,7 @@ function StatCard({ label, icon: Icon, iconClass, chipClass, children, delay }) 
 function SalaryTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="glass rounded-xl p-3 text-sm shadow-xl">
+    <div className="border border-border bg-popover p-3 text-sm shadow-xl">
       <p className="mb-1 font-semibold">{label}</p>
       {payload.map((item) => (
         <p key={item.dataKey} className="flex items-center gap-2 text-muted-foreground">
