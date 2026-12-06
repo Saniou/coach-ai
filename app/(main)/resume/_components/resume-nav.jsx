@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useFormStatus } from "react-dom";
 import { FileText, Loader2, Plus } from "lucide-react";
 import { createResume } from "@/actions/resume";
@@ -28,16 +29,48 @@ function Submit({ variant, children }) {
 
 export default function ResumeNav({ resumes }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const currentId = resumes.find((r) => pathname === `/resume/${r.id}`)?.id;
 
   return (
-    <aside className="lg:sticky lg:top-28 lg:self-start">
+    <>
+      {/* phones / tablets: one row — resume picker + new */}
+      <div className="flex gap-2 lg:hidden">
+        <Select value={currentId ?? ALL} onValueChange={(id) => router.push(id === ALL ? "/resume" : `/resume/${id}`)}>
+          <SelectTrigger aria-label="Open resume" className="h-11 min-w-0 flex-1 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL} className="py-2.5">
+              All resumes · {resumes.length}
+            </SelectItem>
+            {resumes.map((r, i) => (
+              <SelectItem key={r.id} value={r.id} className="py-2.5">
+                <span className="mr-2 font-mono text-[11px] text-muted-foreground">{String(i + 1).padStart(2, "0")}</span>
+                {r.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <NewResumeButton className="shrink-0 [&_button]:h-11">New</NewResumeButton>
+      </div>
+      <DesktopNav resumes={resumes} pathname={pathname} />
+    </>
+  );
+}
+
+const ALL = "__all"; // Select can't use "" as a value
+
+function DesktopNav({ resumes, pathname }) {
+  return (
+    <aside className="hidden lg:sticky lg:top-28 lg:block lg:self-start">
       <div className="mb-3 flex items-center justify-between">
         <Link href="/resume" className="label transition-colors hover:text-foreground">
           — My resumes · {resumes.length}
         </Link>
       </div>
 
-      <nav aria-label="Resumes" className="-mx-4 flex gap-1 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:px-0">
+      <nav aria-label="Resumes" className="flex flex-col gap-1 pb-2">
         {resumes.map((r, i) => {
           const active = pathname === `/resume/${r.id}`;
           return (

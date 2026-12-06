@@ -22,7 +22,7 @@ export default function PageHeader({ eyebrow, title, description, back, actions 
           <h1 className="gradient-title text-4xl md:text-5xl lg:text-6xl">{title}</h1>
           {description && <p className="max-w-2xl text-muted-foreground md:text-lg">{description}</p>}
         </div>
-        {actions && <div className="flex shrink-0 gap-2">{actions}</div>}
+        {actions && <div className="flex flex-wrap gap-2 md:shrink-0 md:justify-end">{actions}</div>}
       </div>
     </div>
   );

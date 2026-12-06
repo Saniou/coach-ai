@@ -48,6 +48,8 @@ export default function Board({ initial, options }) {
   const [overCol, setOverCol] = useState(null);
 
   const [toDelete, setToDelete] = useState(null); // card waiting for delete confirmation
+  // column shown on phones: the first one with cards, Applied by default
+  const [mobileCol, setMobileCol] = useState(() => (initial.some((a) => a.status === "APPLIED") ? "APPLIED" : initial[0]?.status ?? "APPLIED"));
 
   const remove = async (app) => {
     const prev = apps;
@@ -111,9 +113,25 @@ export default function Board({ initial, options }) {
 
       <Upcoming apps={apps} onOpen={setEditing} />
 
-      {/* columns scroll sideways on small screens */}
-      <div className="-mx-4 overflow-x-auto px-4 pb-4">
-        <div className="grid min-w-[1000px] grid-cols-5 gap-3">
+      {/* phones: one column at a time, picked here (cards move via ⋯ → Move to) */}
+      <div className="mb-3 md:hidden">
+        <Select value={mobileCol} onValueChange={setMobileCol}>
+          <SelectTrigger aria-label="Show column" className="h-11 text-base">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {STATUSES.map((s) => (
+              <SelectItem key={s.id} value={s.id} className="py-2.5">
+                {s.label} · {apps.filter((a) => a.status === s.id).length}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* tablet/desktop: the five columns, scrolling sideways when narrow */}
+      <div className="pb-4 md:-mx-4 md:overflow-x-auto md:px-4">
+        <div className="grid gap-3 md:min-w-[1000px] md:grid-cols-5">
           {STATUSES.map((col) => {
             const items = apps.filter((a) => a.status === col.id);
             return (
@@ -132,11 +150,12 @@ export default function Board({ initial, options }) {
                   if (id) move(id, col.id);
                 }}
                 className={cn(
-                  "flex min-h-[420px] flex-col border border-border bg-white/[0.015] transition-colors",
+                  "flex min-h-[140px] flex-col border border-border bg-white/[0.015] transition-colors md:min-h-[420px]",
+                  col.id !== mobileCol && "hidden md:flex",
                   overCol === col.id && "border-foreground/60 bg-white/[0.05]"
                 )}
               >
-                <header className="flex items-center justify-between border-b border-border px-3 py-2.5">
+                <header className="hidden items-center justify-between border-b border-border px-3 py-2.5 md:flex">
                   <h2 className="label text-foreground">{col.label}</h2>
                   <span className="font-mono text-[11px] text-muted-foreground">{items.length}</span>
                 </header>
@@ -205,7 +224,14 @@ export default function Board({ initial, options }) {
                   ))}
                   {!items.length && (
                     <li className="grid flex-1 place-items-center border border-dashed border-border/70 p-4 text-center text-xs text-muted-foreground">
-                      {apps.length ? "Drop here" : col.id === "APPLIED" ? "Add your first application" : "—"}
+                      {!apps.length && col.id === "APPLIED" ? (
+                        "Add your first application"
+                      ) : (
+                        <>
+                          <span className="md:hidden">Nothing in {col.label} yet</span>
+                          <span className="hidden md:inline">{apps.length ? "Drop here" : "—"}</span>
+                        </>
+                      )}
                     </li>
                   )}
                 </ul>
@@ -256,7 +282,7 @@ function CardMenu({ app, onMove, onEdit, onDelete }) {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="-mr-1 -mt-1 h-7 w-7 shrink-0" aria-label={`Actions for ${app.company}`}>
+        <Button variant="ghost" size="icon" className="-mr-1 -mt-1 h-9 w-9 shrink-0 md:h-7 md:w-7" aria-label={`Actions for ${app.company}`}>
           <MoreHorizontal className="h-4 w-4" />
         </Button>
       </DropdownMenuTrigger>

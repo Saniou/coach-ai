@@ -64,6 +64,29 @@
     font-feature-settings: "cv11", "ss01";
   }
 
+  /* touch: no double-tap-zoom wait on controls, no grey tap flash, no rubber-band
+     sideways scroll from a too-wide element */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    overflow-x: clip;
+  }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label,
+  summary,
+  [role="button"],
+  [role="tab"],
+  [role="menuitem"],
+  [role="option"] {
+    touch-action: manipulation;
+  }
+
   ::selection {
     @apply bg-primary/30;
   }
@@ -103,7 +126,7 @@
 
   /* translucent surface: lets the molecule background show through */
   .glass {
-    @apply border border-border bg-gradient-to-b from-white/[0.045] to-white/[0.01] backdrop-blur-[2px];
+    @apply border border-border bg-gradient-to-b from-white/[0.045] to-white/[0.01] md:backdrop-blur-[2px]; /* no blur on phones: the animated canvas behind would re-blur every frame */
   }
 
   /* gradient hairline border that brightens on hover */

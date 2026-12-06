@@ -50,7 +50,7 @@ export default function CoverLetterGenerator() {
 
   return (
     <Card className="glow-border animate-fade-up">
-      <CardContent className="pt-6">
+      <CardContent className="pt-4 md:pt-6">
         <form onSubmit={handleSubmit(generate)} className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id="companyName" label="Company name" error={errors.companyName}>

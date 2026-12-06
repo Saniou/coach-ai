@@ -15,6 +15,7 @@ import { format, formatDistanceToNow } from "date-fns";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import useMediaQuery from "@/hooks/use-media-query";
 
 const DEMAND = {
   HIGH: { label: "High", width: "w-full", bar: "bg-success", text: "text-success" },
@@ -64,6 +65,8 @@ function SalaryTooltip({ active, payload, label }) {
 }
 
 export default function DashboardView({ insights }) {
+  // phones: horizontal bars, role names readable on the left instead of overlapping
+  const narrow = useMediaQuery("(max-width: 639px)");
   const salaryData = insights.salaryRanges.map((r) => ({
     name: r.role,
     min: Math.round(r.min / 1000),
@@ -130,28 +133,29 @@ export default function DashboardView({ insights }) {
           <CardDescription>Yearly compensation in thousands of USD</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="h-[380px]">
+          <div style={{ height: narrow ? Math.max(260, salaryData.length * 64 + 60) : 380 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={salaryData} barGap={4} margin={{ left: -12 }}>
-                <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="4 4" />
+              <BarChart key={narrow ? "v" : "h"} data={salaryData} barGap={narrow ? 2 : 4} layout={narrow ? "vertical" : "horizontal"} margin={narrow ? { left: 0, right: 8 } : { left: -12 }}>
+                <CartesianGrid vertical={narrow} horizontal={!narrow} stroke="hsl(var(--border))" strokeDasharray="4 4" />
+                {/* Recharts 2 only finds axes that are direct children — no fragments */}
                 <XAxis
-                  dataKey="name"
+                  {...(narrow ? { type: "number", tickFormatter: (v) => `$${v}K` } : { dataKey: "name", interval: 0, tickFormatter: (v) => (v.length > 16 ? `${v.slice(0, 15)}…` : v) })}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                  interval={0}
-                  tickFormatter={(v) => (v.length > 16 ? `${v.slice(0, 15)}…` : v)}
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: narrow ? 11 : 12 }}
                 />
                 <YAxis
+                  {...(narrow
+                    ? { type: "category", dataKey: "name", width: 92, interval: 0 } // long roles wrap onto two lines
+                    : { tickFormatter: (v) => `$${v}K` })}
                   tickLine={false}
                   axisLine={false}
-                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                  tickFormatter={(v) => `$${v}K`}
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: narrow ? 11 : 12 }}
                 />
                 <Tooltip content={<SalaryTooltip />} cursor={{ fill: "hsl(var(--muted) / 0.4)" }} />
                 <Legend iconType="circle" wrapperStyle={{ fontSize: 12, paddingTop: 12 }} />
                 {SERIES.map((s) => (
-                  <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={[6, 6, 0, 0]} maxBarSize={28} />
+                  <Bar key={s.key} dataKey={s.key} name={s.name} fill={s.color} radius={narrow ? [0, 4, 4, 0] : [6, 6, 0, 0]} maxBarSize={narrow ? 12 : 28} isAnimationActive={!narrow} />
                 ))}
               </BarChart>
             </ResponsiveContainer>

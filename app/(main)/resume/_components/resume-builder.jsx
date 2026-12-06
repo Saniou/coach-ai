@@ -26,6 +26,7 @@ import {
 import { deleteResume, duplicateResume, saveResume } from "@/actions/resume";
 import { useFormStatus } from "react-dom";
 import ShareButton from "./share-button";
+import FitWidth from "@/components/fit-width";
 import {
   RESUME_TEMPLATES,
   SAMPLE_RESUME,
@@ -513,15 +514,17 @@ export default function ResumeBuilder({ resume }) {
           </div>
 
           {/* 3. full-size preview */}
-          <div className="overflow-x-auto border border-border bg-white/[0.02] p-4 md:p-8">
+          <div className="border border-border bg-white/[0.02] p-3 md:p-8">
             {!filled && !legacy && <p className="label mb-3 text-center">Sample content — fill in the form to see yours</p>}
-            <ResumeDocument
-              data={filled ? data : legacy ? null : SAMPLE_RESUME}
-              legacyContent={legacy}
-              template={template}
-              theme={theme}
-              className="mx-auto w-fit shadow-2xl"
-            />
+            <FitWidth width={794}>
+              <ResumeDocument
+                data={filled ? data : legacy ? null : SAMPLE_RESUME}
+                legacyContent={legacy}
+                template={template}
+                theme={theme}
+                className="shadow-2xl"
+              />
+            </FitWidth>
           </div>
         </TabsContent>
       </Tabs>
